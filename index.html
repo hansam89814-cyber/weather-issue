@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>WEATHER GUARD · 폭염·한파·미세먼지 관리</title>
+<meta name="claude:search" content="WEATHER GUARD는 건설현장 보건관리자가 매일 체감온도, 한파, 미세먼지를 확인하고 단계별 조치와 5대 기본수칙 점검, 민감군 인원 확인, 휴식 시간 공지 메시지를 만드는 도구입니다. 외국어 안내문, 응급조치 안내, 월간 기록 엑셀 보고서를 제공합니다. 비밀번호 잠금 화면이 있는 폭염·한파·미세먼지 관리 도우미입니다.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#eef3fb,#0f131a);--card:light-dark(#fff,#18202a);--ink:light-dark(#1b2430,#e8edf3);--sub:light-dark(#5a6676,#a3afbd);--line:light-dark(#dde3ea,#2a3542);--g:#1f5fbf;--red:light-dark(#c62828,#ff8a80);--redbg:light-dark(#fdecec,#3a1c1c);--yel:light-dark(#8a5a00,#ffd27a);--yelbg:light-dark(#fff4d6,#3a2f14);--grn:light-dark(#1e7a3c,#8fe0a8);--grnbg:light-dark(#e6f5ea,#173222);--chip:light-dark(#e2eaf8,#1b2a45);--chipt:light-dark(#1f5fbf,#c6d7f5)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;font-size:16px}
+button{min-height:40px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+button.pri{background:var(--g);color:#fff;border-color:var(--g)}
+input,select,textarea{min-height:40px;padding:0 10px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);width:100%}
+textarea{padding:10px;min-height:120px;resize:vertical}
+:focus-visible{outline:3px solid #1f6feb;outline-offset:2px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#lock{min-height:100vh;display:grid;place-items:center;padding:24px;background:var(--g)}
+#lock .box{background:var(--card);border-radius:16px;padding:32px 28px;width:min(400px,100%);text-align:center}
+#lock h1{font-size:25px;line-height:1.25;margin:8px 0 6px}
+#lock p{color:var(--sub);font-size:14px;margin:0 0 20px}
+#lock .err{color:var(--red);font-size:14px;min-height:22px;margin-top:8px}
+#lock .made{font-size:13px;color:var(--sub);margin-top:18px}
+</style>
+<div id="lock">
+<form class="box" id="lockForm">
+<svg width="64" height="64" viewBox="0 0 40 40" aria-hidden="true"><rect x="1" y="1" width="38" height="38" rx="10" fill="#1f5fbf"/><circle cx="16" cy="16" r="6" fill="#ffb020"/><g stroke="#ffb020" stroke-width="2" stroke-linecap="round"><path d="M16 5.5v2.2M5.5 16h2.2M8.6 8.6l1.6 1.6M23.4 8.6l-1.6 1.6"/></g><path d="M13 31h16a5.5 5.5 0 0 0 .6-11 7.5 7.5 0 0 0-14.3 2.2A4.5 4.5 0 0 0 13 31z" fill="#fff"/></svg>
+<h1 style="letter-spacing:1px">WEATHER GUARD</h1>
+<p style="margin:0 0 4px;color:var(--ink);font-weight:500">폭염·한파·미세먼지 관리</p>
+<p>비밀번호를 넣으면 사용할 수 있어요</p>
+<input id="pw" type="password" placeholder="비밀번호" autocomplete="off" aria-label="비밀번호">
+<div class="err" id="pwErr"></div>
+<button class="pri" style="width:100%;margin-top:4px">들어가기</button>
+<div class="made">Made by 안전모 쓴 간호사<br><span style="font-size:12px">무단 복제·수정·재배포 및 비밀번호 공유 금지</span></div>
+</form>
+</div>
+
+<div id="app" hidden>
+<style>
+header{background:var(--g);color:#fff;padding:14px max(3vw,14px);display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center}
+header h1{font-size:19px;margin:0;display:flex;gap:8px;align-items:center;flex-wrap:wrap;line-height:1.3}
+header h1 small{font-size:12px;font-weight:500;color:#cddcf3}
+header .meta{display:flex;gap:8px;flex-wrap:wrap;margin-left:auto;align-items:center}
+header label{font-size:12px;color:#cddcf3;display:flex;gap:6px;align-items:center}
+header input{width:200px;min-height:34px;padding:6px 8px;font-size:14px;background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.3);color:#fff}
+header input::placeholder{color:rgba(255,255,255,.65)}
+header button{min-height:34px;padding:4px 12px;font-size:13px;background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.3);color:#fff}
+nav{display:flex;gap:2px;padding:0 max(3vw,14px);background:var(--card);border-bottom:1px solid var(--line);overflow-x:auto}
+nav button{border:0;border-bottom:3px solid transparent;border-radius:0;background:none;padding:12px 14px;font-weight:700;color:var(--sub);flex:none;min-height:48px}
+nav button.on{color:var(--ink);border-color:var(--g)}
+main{padding:16px max(3vw,14px) 40px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:16px}
+h2{font-size:18px;margin:0 0 12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(170px,100%),1fr));gap:12px;align-items:end}
+.l{display:block;font-size:13px;color:var(--sub);margin-bottom:4px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.b{display:inline-block;font-size:14px;font-weight:700;padding:3px 12px;border-radius:999px}
+.b.r{background:var(--redbg);color:var(--red)}.b.y{background:var(--yelbg);color:var(--yel)}.b.g{background:var(--grnbg);color:var(--grn)}
+.note{font-size:13px;color:var(--sub);margin:8px 0 0}
+.msg{font-size:14px;color:var(--sub);min-height:20px;margin-top:6px}
+.seg button.on{background:var(--g);color:#fff;border-color:var(--g)}
+.lnk{display:inline-flex;align-items:center;min-height:40px;padding:0 14px;border-radius:8px;border:1px solid var(--g);color:var(--g);background:var(--card);text-decoration:none;font-size:15px;font-weight:500}
+.tag{white-space:nowrap;font-size:11px;font-weight:700;padding:1px 7px;border-radius:999px;margin-left:6px;vertical-align:1px}.tag.a{background:var(--yelbg);color:var(--yel)}.tag.m{background:var(--grnbg);color:var(--grn)}
+.chk{display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);font-size:15px}
+.chk:last-child{border-bottom:0}
+.chk input[type=checkbox]{width:22px;height:22px;min-height:22px;flex:none}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{font-size:12px;color:var(--sub);font-weight:500}
+.scroll{overflow-x:auto}
+</style>
+<header>
+<h1><svg width="38" height="38" viewBox="0 0 40 40" aria-hidden="true"><rect x="1" y="1" width="38" height="38" rx="10" fill="#fff"/><circle cx="16" cy="16" r="6" fill="#ffb020"/><g stroke="#ffb020" stroke-width="2" stroke-linecap="round"><path d="M16 5.5v2.2M5.5 16h2.2M8.6 8.6l1.6 1.6M23.4 8.6l-1.6 1.6"/></g><path d="M13 31h16a5.5 5.5 0 0 0 .6-11 7.5 7.5 0 0 0-14.3 2.2A4.5 4.5 0 0 0 13 31z" fill="#5fa8f0"/></svg><span style="display:flex;flex-direction:column;line-height:1.15"><span style="font-size:22px;letter-spacing:1px;font-weight:700">WEATHER GUARD</span><span style="font-size:13px;font-weight:500;color:#fff;opacity:.9;margin-top:3px">폭염·한파·미세먼지 관리</span></span><small>Made by 안전모 쓴 간호사</small></h1>
+<div class="meta"><label>현장명<input id="siteName" placeholder="현장명 입력"></label><button type="button" id="logout">잠그기</button></div>
+</header>
+<nav aria-label="메뉴">
+<button type="button" data-tab="today" class="on">① 오늘 날씨·조치</button>
+<button type="button" data-tab="aid">② 증상·응급조치</button>
+<button type="button" data-tab="report">③ 기록·월간 보고서</button>
+</nav>
+<main>
+
+<section id="tab-today">
+<div class="card">
+<h2>현장 위치</h2>
+<div class="row">
+<select id="locSel" aria-label="저장된 현장 위치" style="max-width:280px"></select>
+<button type="button" id="locGps">현재 위치로 정하기</button>
+<button type="button" id="locDel">이 위치 삭제</button>
+</div>
+<div class="row" style="margin-top:10px">
+<input id="locQ" placeholder="동네·도시 이름 검색 (예: 전주, 평택, 군산)" style="max-width:320px" aria-label="위치 검색">
+<button type="button" id="locFind">검색</button>
+</div>
+<div id="locRes" class="row" style="margin-top:8px"></div>
+<div class="msg" id="locMsg"></div>
+</div>
+
+<div class="card">
+<div class="row" style="justify-content:space-between">
+<h2 style="margin:0">오늘 날씨</h2>
+<div class="row"><input type="date" id="day" style="width:170px" aria-label="기록 날짜"><span class="seg row"><button type="button" id="sSum">여름 (폭염)</button><button type="button" id="sWin">겨울 (한파)</button></span><button type="button" id="fetchBtn" class="pri">날씨 불러오기</button></div>
+</div>
+<div class="msg" id="wMsg"></div>
+<div class="row" style="margin-top:6px">
+<a class="lnk" href="https://www.airkorea.or.kr/web/" target="_blank" rel="noopener">에어코리아에서 미세먼지 확인 ↗</a>
+<a class="lnk" href="https://www.weather.go.kr/w/index.do" target="_blank" rel="noopener">기상청 날씨누리에서 특보 확인 ↗</a>
+</div>
+<div class="grid" style="margin-top:10px">
+<div><label class="l" for="vT">기온 (℃)<span class="tag" id="tg_vT"></span></label><input id="vT" type="number" step="0.1"></div>
+<div id="bH"><label class="l" for="vH">습도 (%)<span class="tag" id="tg_vH"></span></label><input id="vH" type="number"></div>
+<div id="bW"><label class="l" for="vW">풍속 (m/s)<span class="tag" id="tg_vW"></span></label><input id="vW" type="number" step="0.1"></div>
+<div><label class="l" for="vAlert" id="lAlert">기상특보</label><select id="vAlert"></select></div>
+<div><label class="l" for="v10">미세먼지 PM10<span class="tag" id="tg_v10"></span></label><input id="v10" type="number" placeholder="㎍/㎥"></div>
+<div><label class="l" for="v25">초미세먼지 PM2.5<span class="tag" id="tg_v25"></span></label><input id="v25" type="number" placeholder="㎍/㎥"></div>
+<div><label class="l" for="vDust">미세먼지 특보</label><select id="vDust"><option>없음</option><option>주의보</option><option>경보</option></select></div>
+</div>
+<p class="note"><span class="tag a" style="margin:0">자동·예측값</span> 은 무료 날씨 서비스(Open-Meteo)의 예측값이라 참고용이에요. 위 버튼으로 에어코리아·기상청 값을 확인하고 고쳐 넣으면 <span class="tag m" style="margin:0">직접 확인</span> 으로 바뀌어요.</p>
+<div id="fc" style="margin-top:12px"></div>
+<div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--line)">
+<div class="row" style="justify-content:space-between">
+<label class="chk" style="border:0;padding:0"><input type="checkbox" id="autoRec"> <b>2시간마다 날씨 자동 기록</b> <span class="note" style="margin:0">(06~19시, 이 화면이 열려 있는 동안)</span></label>
+<button type="button" id="recNow">지금 기록하기</button>
+</div>
+<div id="readings" class="row" style="margin-top:8px"></div>
+<div class="msg" id="recMsg"></div>
+</div>
+</div>
+
+<style>
+.res{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:16px;margin-bottom:16px}
+.res .card{margin:0}
+.big{font-size:34px;font-weight:700;line-height:1.1;margin:6px 0}
+.act{margin:10px 0 0;padding-left:18px;font-size:15px}
+</style>
+<div class="res">
+<div class="card"><h2 id="feelTitle">체감온도</h2><div class="big" id="feelV">-</div><div id="feelB"></div><ul class="act" id="feelA"></ul></div>
+<div class="card"><h2>미세먼지</h2><div class="big" id="dustV">-</div><div id="dustB"></div><ul class="act" id="dustA"></ul></div>
+</div>
+
+<div class="res">
+<div class="card"><h2 id="ruleTitle">5대 기본수칙 점검</h2><div id="rules"></div></div>
+<div class="card"><h2>민감군 확인</h2><div id="sens"></div></div>
+</div>
+
+<div class="card" id="restCard">
+<h2>휴식 시간 안내 (체감온도 33℃ 이상, 2시간마다 20분 이상)</h2>
+<div class="grid">
+<div><label class="l" for="rS">작업 시작</label><input id="rS" type="time" value="07:00"></div>
+<div><label class="l" for="rE">작업 종료</label><input id="rE" type="time" value="17:00"></div>
+<div><label class="l" for="rL1">점심 시작</label><input id="rL1" type="time" value="12:00"></div>
+<div><label class="l" for="rL2">점심 끝</label><input id="rL2" type="time" value="13:00"></div>
+</div>
+<div id="restSlots" class="row" style="margin-top:12px"></div>
+</div>
+
+<div class="card">
+<div class="row" style="justify-content:space-between"><h2 style="margin:0">현장 공지 메시지</h2>
+<div class="row"><label for="lang" class="l" style="margin:0">언어</label><select id="lang" style="width:160px"><option value="ko">한국어</option><option value="vi">베트남어</option><option value="zh">중국어</option><option value="ru">러시아어</option><option value="en">영어</option></select></div></div>
+<div class="grid" style="margin-top:10px">
+<div><label class="l" for="mgrN">보건관리자 이름 (메시지 맨 아래에 붙어요)</label><input id="mgrN" placeholder="예: 홍길동"></div>
+<div><label class="l" for="mgrT">연락처</label><input id="mgrT" placeholder="예: 010-0000-0000"></div>
+</div>
+<textarea id="kakao" style="margin-top:10px;min-height:200px;line-height:1.6" aria-label="공지 메시지"></textarea>
+<div class="row" style="margin-top:8px"><button type="button" id="copyK" class="pri">공지 메시지 복사</button><span class="msg" id="kMsg"></span></div>
+<p class="note">외국어 메시지는 자동으로 만든 번역이에요. 처음 쓸 때 통역이 가능한 분께 한 번 확인받으면 좋아요.</p>
+</div>
+
+<div class="card">
+<h2>오늘 기록</h2>
+<label class="l" for="memo">메모 (조치 내용, 특이사항)</label>
+<textarea id="memo" style="min-height:70px" placeholder="예: 14시 이후 옥외작업 중지, 보냉조끼 20개 지급"></textarea>
+<div class="row" style="margin-top:10px"><button type="button" id="saveDay" class="pri">오늘 기록 저장</button><span class="msg" id="sMsg"></span></div>
+</div>
+</section>
+
+<section id="tab-aid" hidden>
+<div class="card" style="background:var(--redbg);border-color:var(--red)">
+<div class="row" style="justify-content:space-between"><b style="font-size:20px;color:var(--red)">의식이 없거나 이상하면 바로 119</b><span style="font-size:15px;color:var(--red)">신고 후 아래 응급조치를 해 주세요</span></div>
+</div>
+<div class="card">
+<h2>어떤 증상인가요?</h2>
+<div class="row" id="aidBtns"></div>
+<div id="aidBox" style="margin-top:14px"></div>
+<p class="note">응급조치 안내는 일반적인 내용이에요. 증상이 심하거나 나아지지 않으면 의료기관의 판단을 따르세요.</p>
+</div>
+</section>
+
+<section id="tab-report" hidden>
+<div class="card">
+<div class="row" style="justify-content:space-between"><h2 style="margin:0">월간 기록</h2>
+<div class="row"><input type="month" id="mon" style="width:180px" aria-label="월 선택"><button type="button" id="xlsBtn" class="pri">월간 보고서 엑셀로 내려받기</button></div></div>
+<div class="msg" id="rMsg"></div>
+<div id="sum" class="row" style="margin:10px 0"></div>
+<div class="scroll"><table><thead><tr><th>날짜</th><th>계절</th><th>체감온도</th><th>특보·단계</th><th>미세먼지</th><th>5대 수칙</th><th>민감군 확인</th><th>메모</th><th></th></tr></thead><tbody id="rTb"></tbody></table></div>
+</div>
+<div class="card">
+<h2>백업</h2>
+<div class="row"><button type="button" id="bkSave">백업 파일 저장</button><button type="button" id="bkLoad">백업 파일 불러오기</button><input type="file" id="bkFile" accept=".json" hidden><span class="msg" id="bkMsg"></span></div>
+<p class="note">기록은 이 컴퓨터의 브라우저에만 저장돼요. 컴퓨터를 바꾸거나 인터넷 기록을 지우기 전에 백업 파일로 저장해 두세요.</p>
+</div>
+</section>
+</main>
+<style>
+footer.legal{border-top:1px solid var(--line);background:var(--card);padding:18px max(3vw,14px) 22px;font-size:12.5px;color:var(--sub);line-height:1.7}
+footer.legal .mk{font-size:14px;font-weight:700;color:var(--ink);margin:0 0 6px}
+footer.legal ul{margin:0;padding-left:18px}
+</style>
+<footer class="legal">
+<p class="mk">Made by 안전모 쓴 간호사</p>
+<ul>
+<li>ⓒ 2026 안전모 쓴 간호사. 본 프로그램은 보건관리 업무 지원을 위해 무료로 배포되며, 저작권은 제작자에게 있습니다.</li>
+<li>제작자의 사전 동의 없이 프로그램을 무단으로 복제·수정·재배포하거나, 판매 등 상업적으로 이용하거나, 제작자 표시를 삭제·변경하는 행위를 금지합니다. 위반 시 저작권법 등 관련 법령에 따라 민·형사상 책임을 물을 수 있습니다.</li>
+<li>비밀번호를 허가받지 않은 사람에게 공유하거나 잠금 기능을 우회하여 사용하는 행위를 금지합니다.</li>
+<li>날씨·미세먼지 자동값과 단계별 조치는 고용노동부 지침을 바탕으로 한 참고자료입니다. 기상청 특보와 현장 상황을 함께 확인해 주시고, 결과 활용에 따른 책임은 사용자에게 있습니다.</li>
+<li>입력한 근로자 정보는 서버로 전송되지 않고 사용 중인 브라우저에만 저장됩니다. 개인정보 보호법에 따라 사용자가 안전하게 관리해 주세요.</li>
+</ul>
+</footer>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
+<script>
+{
+const PW_HASH='e7d0663d14eb817804cf831f5b02d81781754a54cf2f51072578141d962acfca';
+const $=i=>document.getElementById(i);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ls={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const fd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const today=()=>fd(new Date());
+const num=v=>v===''||v==null||isNaN(+v)?null:+v;
+
+async function sha(s){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
+function unlock(){$('lock').hidden=true;$('app').hidden=false;init()}
+$('lockForm').addEventListener('submit',async e=>{e.preventDefault();const v=$('pw').value;if(!v){$('pwErr').textContent='비밀번호를 입력해 주세요';return}
+let h='';try{h=await sha(v)}catch(x){}if(h===PW_HASH){try{sessionStorage.setItem('wh_ok','1')}catch(x){}$('pw').value='';unlock()}else $('pwErr').textContent='비밀번호가 맞지 않아요'});
+$('pw').addEventListener('input',()=>$('pwErr').textContent='');
+$('logout').addEventListener('click',()=>{try{sessionStorage.removeItem('wh_ok')}catch(e){}$('app').hidden=true;$('lock').hidden=false});
+$('siteName').value=ls.get('wh_site','');$('siteName').addEventListener('input',()=>ls.set('wh_site',$('siteName').value));
+
+document.querySelectorAll('nav button').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x===b));['today','aid','report'].forEach(t=>$('tab-'+t).hidden=t!==b.dataset.tab);if(b.dataset.tab==='report')renderReport()}));
+
+/* ---------- 위치 ---------- */
+let LOCS=ls.get('wh_locs',[]),CUR=ls.get('wh_loc',null);
+function drawLocs(){$('locSel').innerHTML=LOCS.length?LOCS.map(l=>'<option value="'+esc(l.id)+'"'+(l.id===CUR?' selected':'')+'>'+esc(l.name)+'</option>').join(''):'<option value="">아직 저장된 위치가 없어요</option>'}
+function addLoc(name,lat,lon){const id=lat.toFixed(3)+','+lon.toFixed(3);if(!LOCS.find(l=>l.id===id))LOCS.push({id,name,lat,lon});CUR=id;ls.set('wh_locs',LOCS);ls.set('wh_loc',CUR);drawLocs();$('locRes').innerHTML='';$('locMsg').textContent=name+' 위치로 정했어요. "날씨 불러오기"를 눌러 주세요.'}
+$('locSel').addEventListener('change',()=>{CUR=$('locSel').value;ls.set('wh_loc',CUR)});
+$('locDel').addEventListener('click',()=>{if(!CUR)return;LOCS=LOCS.filter(l=>l.id!==CUR);CUR=LOCS[0]?.id||null;ls.set('wh_locs',LOCS);ls.set('wh_loc',CUR);drawLocs()});
+async function getJSON(u){const c=new AbortController();const t=setTimeout(()=>c.abort(),12000);try{const r=await fetch(u,{signal:c.signal});if(!r.ok)throw new Error(r.status);return await r.json()}finally{clearTimeout(t)}}
+const NET='인터넷 연결이나 이 화면의 제한 때문에 자동으로 불러오지 못했어요. 값을 직접 넣어 주세요. (GitHub Pages 주소로 열면 자동으로 불러와요)';
+$('locFind').addEventListener('click',async()=>{const q=$('locQ').value.trim();if(!q){$('locMsg').textContent='검색할 동네나 도시 이름을 넣어 주세요';return}
+$('locMsg').textContent='찾는 중…';try{const d=await getJSON('https://geocoding-api.open-meteo.com/v1/search?count=8&language=ko&countryCode=KR&name='+encodeURIComponent(q));const r=d.results||[];
+if(!r.length){$('locMsg').textContent='찾지 못했어요. "전주", "평택"처럼 시·군 이름으로 검색해 보세요';$('locRes').innerHTML='';return}
+$('locMsg').textContent='맞는 곳을 눌러 주세요';$('locRes').innerHTML=r.map((x,i)=>'<button type="button" data-i="'+i+'">'+esc(x.name)+(x.admin1?' · '+esc(x.admin1):'')+(x.admin2?' '+esc(x.admin2):'')+'</button>').join('');
+$('locRes').onclick=e=>{const i=e.target.dataset.i;if(i==null)return;const x=r[i];addLoc(x.name+(x.admin1?' ('+x.admin1+')':''),x.latitude,x.longitude)}}catch(e){$('locMsg').textContent=NET}});
+$('locQ').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('locFind').click()}});
+$('locGps').addEventListener('click',()=>{if(!navigator.geolocation){$('locMsg').textContent='이 브라우저에서는 현재 위치를 쓸 수 없어요. 검색으로 정해 주세요';return}
+$('locMsg').textContent='위치를 확인하는 중… (위치 허용을 눌러 주세요)';navigator.geolocation.getCurrentPosition(p=>addLoc('현재 위치 ('+p.coords.latitude.toFixed(2)+', '+p.coords.longitude.toFixed(2)+')',p.coords.latitude,p.coords.longitude),()=>{$('locMsg').textContent='위치를 가져오지 못했어요. 검색으로 정해 주세요'},{timeout:10000})});
+
+/* ---------- 계산 ---------- */
+let SUMMER=[5,6,7,8,9].includes(new Date().getMonth()+1);let FC=[];
+function heatFeel(T,H){if(T==null||H==null)return null;const Tw=T*Math.atan(0.151977*Math.sqrt(H+8.313659))+Math.atan(T+H)-Math.atan(H-1.67633)+0.00391838*Math.pow(H,1.5)*Math.atan(0.023101*H)-4.686035;return -0.2442+0.55399*Tw+0.45535*T-0.0022*Tw*Tw+0.00278*Tw*T+3.0}
+function coldFeel(T,W){if(T==null)return null;if(W==null||T>10||W*3.6<4.8)return T;const v=Math.pow(W*3.6,0.16);return 13.12+0.6215*T-11.37*v+0.3965*T*v}
+const HA=['없음','폭염주의보','폭염경보','폭염중대경보'],CA=['없음','한파주의보','한파경보'];
+function setSeason(s){SUMMER=s;$('sSum').classList.toggle('on',s);$('sWin').classList.toggle('on',!s);$('bH').hidden=!s;$('bW').hidden=s;$('lAlert').textContent=s?'폭염특보':'한파특보';
+const cur=$('vAlert').value;$('vAlert').innerHTML=(s?HA:CA).map(x=>'<option>'+x+'</option>').join('');if((s?HA:CA).includes(cur))$('vAlert').value=cur;drawRules();calc()}
+$('sSum').addEventListener('click',()=>setSeason(true));$('sWin').addEventListener('click',()=>setSeason(false));
+
+const RULES={s:['시원하고 깨끗한 물 준비','그늘·냉방장치(휴게실) 확보','휴식 (2시간마다 20분 이상)','보냉장구(쿨토시·조끼 등) 지급','이상 증상 시 119 신고 체계 안내'],w:['따뜻한 옷(방한모·방한장갑·방한화·방한복)','따뜻한 쉼터(휴게시설) 확보','따뜻하고 깨끗한 물 준비','추운 시간대 작업시간 조정','이상 증상 시 119 신고 체계 안내']};
+let ST={rules:{},sensCheck:{},sensChecked:null};
+function drawRules(){const k=SUMMER?'s':'w';$('ruleTitle').textContent=(SUMMER?'폭염':'한파')+'안전 5대 기본수칙 점검';
+$('rules').innerHTML=RULES[k].map((r,i)=>'<label class="chk"><input type="checkbox" data-r="'+i+'"'+(ST.rules[k+i]?' checked':'')+'> '+esc(r)+'</label>').join('')}
+$('rules').addEventListener('change',e=>{const i=e.target.dataset.r;if(i==null)return;ST.rules[(SUMMER?'s':'w')+i]=e.target.checked});
+
+let LV={feel:null,fmax:null,fmaxH:null,stage:0,dust:0};
+function stageInfo(){
+const T=num($('vT').value),H=num($('vH').value),W=num($('vW').value);const al=$('vAlert').value;
+if(SUMMER){const f=heatFeel(T,H);let fmax=f,fh=null;FC.forEach(x=>{const v=heatFeel(x.t,x.h);if(v!=null&&(fmax==null||v>fmax)){fmax=v;fh=x.hour}});
+const top=fmax??f;let s=top==null?0:top>=38?3:top>=35?2:top>=33?1:0;s=Math.max(s,HA.indexOf(al));
+const name=['일반','폭염주의보 수준','폭염경보 수준','폭염중대경보 수준'][s];
+const acts=[['시원한 물·그늘·휴식 기본수칙 지키기'],['작업시간대 조정 또는 옥외작업 단축','2시간마다 20분 이상 휴식'],['무더위 시간대(14~17시) 옥외작업 중지','2시간마다 20분 이상 휴식'],['긴급조치 작업 외 옥외작업 중지']][s];
+if(s===0&&top!=null&&top>=31)acts.push('체감 31℃ 이상: 물·휴식 준비하고 민감군 살피기');
+return{f,fmax:top,fh,s,name,acts,cls:['g','y','r','r'][s]}}
+const f=coldFeel(T,W);let fmin=f,fh=null;FC.forEach(x=>{const v=coldFeel(x.t,x.w);if(v!=null&&(fmin==null||v<fmin)){fmin=v;fh=x.hour}});
+const s=CA.indexOf(al);const name=s>0?al:'특보 없음';
+const acts=s>0?['아침 시간대(03~09시) 작업시간 조정·옥외작업 최소화','따뜻한 옷·쉼터·물 · 한파안전 5대 기본수칙']:['따뜻한 옷·쉼터·물 준비'];
+if((fmin??f)!=null&&(fmin??f)<=-10)acts.push('체감 -10℃ 이하: 동상·저체온증 주의, 휴식 자주');
+return{f,fmax:fmin??f,fh,s,name,acts,cls:['g','y','r'][s]}}
+function dustInfo(){const p10=num($('v10').value),p25=num($('v25').value),al=$('vDust').value;
+const g10=p10==null?-1:p10<=30?0:p10<=80?1:p10<=150?2:3,g25=p25==null?-1:p25<=15?0:p25<=35?1:p25<=75?2:3;let g=Math.max(g10,g25);
+const N=['좋음','보통','나쁨','매우나쁨'];const acts=[];
+if(g>=2||al!=='없음')acts.push('KF80 이상(방진 2급 이상) 마스크 지급·착용 지도','민감군(호흡기·심뇌혈관질환 등) 확인');
+if(g===3||al!=='없음')acts.push('옥외작업 최소화');
+if(al==='경보')acts.push('경보 단계: 마스크 미지급 시 법적 조치 대상');
+if(!acts.length)acts.push(g<0?'값을 넣으면 등급이 나와요':'평상시 관리');
+return{g,name:g<0?'-':N[g],al,acts,cls:['g','g','y','r'][g]||'g',p10,p25}}
+
+function calc(){const h=stageInfo(),d=dustInfo();LV={...h,d};
+$('feelTitle').textContent=SUMMER?'체감온도 (여름)':'체감온도 (겨울)';
+$('feelV').textContent=h.f==null?'-':h.f.toFixed(1)+'℃';
+$('feelB').innerHTML='<span class="b '+h.cls+'">'+esc(h.name)+'</span>'+(h.fh!=null&&h.fmax!=null?' <span class="note" style="display:inline">오늘 '+(SUMMER?'최고':'최저')+' 체감 '+h.fmax.toFixed(1)+'℃ ('+h.fh+'시쯤 예상)</span>':'');
+$('feelA').innerHTML=h.acts.map(a=>'<li>'+esc(a)+'</li>').join('');
+$('dustV').textContent=d.name;$('dustB').innerHTML=(d.g>=0?'<span class="b '+d.cls+'">PM10 '+(d.p10??'-')+' · PM2.5 '+(d.p25??'-')+'</span>':'')+(d.al!=='없음'?' <span class="b r">미세먼지 '+esc(d.al)+'</span>':'');
+$('dustA').innerHTML=d.acts.map(a=>'<li>'+esc(a)+'</li>').join('');
+$('restCard').hidden=!(SUMMER&&h.s>=1);drawRest();drawSens();drawFc();kakao()}
+const TG=['vT','vH','vW','v10','v25'];function tag(i,k){const e=$('tg_'+i);if(!e)return;e.className='tag'+(k?' '+k:'');e.textContent=k==='a'?'자동·예측값':k==='m'?'직접 확인':''}
+TG.forEach(i=>$(i).addEventListener('input',()=>{tag(i,'m');calc()}));['vAlert','vDust'].forEach(i=>$(i).addEventListener('change',calc));
+
+function drawFc(){if(!FC.length){$('fc').innerHTML='';return}const vals=FC.map(x=>({h:x.hour,v:SUMMER?heatFeel(x.t,x.h):coldFeel(x.t,x.w)})).filter(x=>x.v!=null);
+if(!vals.length){$('fc').innerHTML='';return}const mx=Math.max(...vals.map(x=>x.v)),mn=Math.min(...vals.map(x=>x.v)),rg=Math.max(1,mx-mn);
+$('fc').innerHTML='<div class="l">시간대별 체감온도 예보</div><div style="display:flex;gap:4px;align-items:flex-end;height:120px">'+vals.map(x=>{const c=SUMMER?(x.v>=35?'var(--red)':x.v>=33?'#e0a100':'#6aa97a'):(x.v<=-10?'#3b6fd8':'#8fb0e8');
+return'<div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px"><span>'+Math.round(x.v)+'</span><div style="width:100%;border-radius:4px 4px 0 0;background:'+c+';height:'+Math.round(14+70*(x.v-mn)/rg)+'px"></div><span style="color:var(--sub)">'+x.h+'시</span></div>'}).join('')+'</div>'}
+
+/* ---------- 휴식 시간 ---------- */
+const tm=s=>{const[a,b]=String(s||'0:0').split(':').map(Number);return a*60+b},hm=m=>String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
+function restSlots(){const S=tm($('rS').value),E=tm($('rE').value),L1=tm($('rL1').value),L2=tm($('rL2').value);const out=[];let t=S;let guard=0;
+while(t+120<E&&guard++<20){const r=t+120;if(L1>t&&L1<=r){t=L2;continue}if(r>=L1&&r<L2){t=L2;continue}out.push([r,Math.min(r+20,E)]);t=r+20}return out}
+function drawRest(){if($('restCard').hidden)return;const s=restSlots();$('restSlots').innerHTML=s.map(x=>'<span class="b y">'+hm(x[0])+'~'+hm(x[1])+'</span>').join('')+'<span class="b g">점심 '+$('rL1').value+'~'+$('rL2').value+'</span>'}
+['rS','rE','rL1','rL2'].forEach(i=>$(i).addEventListener('input',()=>{drawRest();kakao()}));
+
+/* ---------- 민감군 (인원수 + 체크리스트) ---------- */
+let CNT=ls.get('wh_counts',{total:null});
+function risk(){const h=LV,d=LV.d||{g:-1,al:'없음'};return{heat:SUMMER&&h.s>=1,cold:!SUMMER&&(h.s>=1||(h.fmax!=null&&h.fmax<=-10)),dust:d.g>=2||(d.al&&d.al!=='없음')}}
+function sensItems(){const r=risk();const L=['TBM에서 민감군 건강상태 확인',SUMMER?'고령·지병자 작업 배치·작업량 조정 (무더운 시간대 피하기)':'고령·지병자 작업 배치·작업량 조정 (추운 시간대 피하기)',SUMMER?'신규 근로자 휴식 강화 (적응 기간)':'신규 근로자 방한·휴식 강화','이상 증상자 작업 중지 및 조치'];if(r.dust)L.push('호흡기·심뇌혈관질환자 마스크 착용·옥외작업 조정');return L}
+function drawSens(){const r=risk(),any=r.heat||r.cold||r.dust;const tot=CNT.total;
+$('sens').innerHTML=(any?'<p style="margin:0 0 8px;font-weight:700;color:var(--red)">오늘은 위험 단계예요. 민감군을 꼭 확인해 주세요.</p>':'<p class="note" style="margin:0 0 8px">오늘은 위험 단계가 아니에요. 확인했다면 기록해 둘 수 있어요.</p>')+
+'<div class="row" style="margin-bottom:6px;font-size:16px"><span>민감군</span><input id="sTot" type="number" min="0" style="width:90px" value="'+esc(tot??'')+'" aria-label="민감군 전체 인원"><span>명 중</span><input id="sChk" type="number" min="0" style="width:90px" value="'+esc(ST.sensChecked??'')+'" aria-label="오늘 확인한 인원"><span>명 확인</span></div><p class="note" style="margin:0 0 6px">이름 없이 인원수만 적어요. 전체 인원은 한 번 적으면 기억해요.</p>'+
+sensItems().map((t,i)=>'<label class="chk"><input type="checkbox" data-si="'+i+'"'+(ST.sensCheck[i]?' checked':'')+'> '+esc(t)+'</label>').join('')}
+$('sens').addEventListener('input',e=>{if(e.target.id==='sChk')ST.sensChecked=num(e.target.value);if(e.target.id==='sTot'){CNT.total=num(e.target.value);ls.set('wh_counts',CNT)}});
+$('sens').addEventListener('change',e=>{const i=e.target.dataset.si;if(i!=null)ST.sensCheck[i]=e.target.checked});
+
+/* ---------- 공지 메시지 ---------- */
+const TR={
+ko:{hh:'현장 폭염 안내',hc:'현장 한파 안내',hg:'현장 날씨 안내',today:'오늘 날씨',now:'지금 체감온도',pkH:'최고',pkC:'최저',exp:h=>h+'시쯤 ',expE:' 예상',dust:'미세먼지',D:['좋음','보통','나쁨','매우나쁨'],lv:x=>"오늘은 '"+x+"' 수준이에요",HS:['일반','폭염주의보','폭염경보','폭염중대경보'],CS:['특보 없음','한파주의보','한파경보'],
+ h:[[],['작업시간 조정, 옥외작업 단축','2시간마다 20분 이상 그늘·휴게실에서 쉬기'],['14~17시 옥외작업 중지','2시간마다 20분 이상 그늘·휴게실에서 쉬기'],['긴급 작업 외 옥외작업 중지']],c:[[],['03~09시 옥외작업 조정','따뜻한 쉼터에서 자주 쉬기']],
+ restT:'오늘 휴식 시간',keep:'꼭 지켜 주세요',hk:['목마르지 않아도 15~20분마다 물 한 컵','쿨토시·보냉조끼 착용','혼자 일하지 말고 동료끼리 서로 살펴 주세요'],ck:['여러 겹 옷, 방한모·방한장갑 착용','따뜻한 쉼터에서 자주 쉬기','따뜻한 물 마시기, 음주 금지'],dk:'KF80 이상 마스크를 코와 입에 밀착해서 착용',
+ sym:'이런 증상이 있으면 바로 작업 멈추고 알려 주세요',hs:'어지러움, 두통, 메스꺼움, 근육 경련',cs:'심한 떨림, 말이 어눌함, 졸림, 손발이 하얗고 감각 없음',u:'의식이 흐려지면 즉시 119',sens:'고령·지병(고혈압·당뇨) 있는 분은 무리하지 마세요 🙏',mgr:'보건관리자'},
+vi:{hh:'THÔNG BÁO NẮNG NÓNG TẠI CÔNG TRƯỜNG',hc:'THÔNG BÁO RÉT TẠI CÔNG TRƯỜNG',hg:'THÔNG BÁO THỜI TIẾT CÔNG TRƯỜNG',today:'Thời tiết hôm nay',now:'Nhiệt độ cảm nhận hiện tại',pkH:'cao nhất',pkC:'thấp nhất',exp:h=>'khoảng '+h+' giờ ',expE:' (dự kiến)',dust:'Bụi mịn',D:['Tốt','Trung bình','Xấu','Rất xấu'],lv:x=>"Hôm nay ở mức '"+x+"'",HS:['Bình thường','Cảnh báo nắng nóng','Báo động nắng nóng','Báo động nắng nóng nghiêm trọng'],CS:['Không có cảnh báo','Cảnh báo rét','Báo động rét'],
+ h:[[],['Điều chỉnh giờ làm, giảm làm việc ngoài trời','Nghỉ ít nhất 20 phút trong bóng râm sau mỗi 2 giờ'],['Ngừng làm việc ngoài trời từ 14:00–17:00','Nghỉ ít nhất 20 phút trong bóng râm sau mỗi 2 giờ'],['Ngừng mọi công việc ngoài trời, trừ việc khẩn cấp']],c:[[],['Điều chỉnh làm việc ngoài trời 03:00–09:00','Nghỉ thường xuyên ở nơi ấm']],
+ restT:'Giờ nghỉ hôm nay',keep:'Hãy nhớ thực hiện',hk:['Uống một cốc nước mỗi 15–20 phút, kể cả khi không khát','Đeo ống tay làm mát, áo làm mát','Không làm việc một mình, hãy để ý đồng nghiệp'],ck:['Mặc nhiều lớp áo, đội mũ, đeo găng tay ấm','Nghỉ ngơi thường xuyên ở nơi ấm','Uống nước ấm, không uống rượu'],dk:'Đeo khẩu trang KF80 trở lên, đeo khít mũi và miệng',
+ sym:'Nếu có các triệu chứng sau, hãy dừng làm việc và báo ngay',hs:'Chóng mặt, đau đầu, buồn nôn, chuột rút',cs:'Run mạnh, nói lắp, buồn ngủ, ngón tay chân trắng và tê',u:'Nếu lơ mơ, gọi ngay 119',sens:'Người lớn tuổi hoặc có bệnh nền (huyết áp cao, tiểu đường) đừng làm quá sức 🙏',mgr:'Cán bộ y tế'},
+zh:{hh:'工地高温提醒',hc:'工地寒潮提醒',hg:'工地天气提醒',today:'今日天气',now:'当前体感温度',pkH:'最高',pkC:'最低',exp:h=>'预计'+h+'点左右',expE:'',dust:'细颗粒物',D:['好','一般','差','很差'],lv:x=>"今天为'"+x+"'级别",HS:['正常','高温注意','高温警报','高温严重警报'],CS:['无预警','寒潮注意','寒潮警报'],
+ h:[[],['调整作业时间，缩短室外作业','每2小时在阴凉处或休息室休息至少20分钟'],['14:00–17:00 停止室外作业','每2小时在阴凉处或休息室休息至少20分钟'],['除紧急作业外，停止所有室外作业']],c:[[],['调整03:00–09:00室外作业','经常在温暖的休息处休息']],
+ restT:'今日休息时间',keep:'请务必遵守',hk:['即使不渴，每15–20分钟喝一杯水','佩戴冰袖、降温背心','不要单独作业，同事之间互相照看'],ck:['多穿几层衣服，戴防寒帽和保暖手套','经常在温暖的地方休息','喝温水，不要饮酒'],dk:'佩戴KF80以上口罩，紧贴口鼻',
+ sym:'出现以下症状请立即停止作业并报告',hs:'头晕、头痛、恶心、肌肉抽筋',cs:'剧烈发抖、说话不清、嗜睡、手指脚趾发白麻木',u:'意识模糊时立即拨打119',sens:'高龄或有高血压、糖尿病等基础病的人请不要勉强 🙏',mgr:'保健管理员'},
+ru:{hh:'ЖАРА НА СТРОЙКЕ',hc:'МОРОЗ НА СТРОЙКЕ',hg:'ПОГОДА НА СТРОЙКЕ',today:'Погода сегодня',now:'Сейчас ощущается как',pkH:'максимум',pkC:'минимум',exp:h=>'около '+h+':00 ',expE:' (прогноз)',dust:'Мелкая пыль',D:['Хорошо','Умеренно','Плохо','Очень плохо'],lv:x=>'Сегодня уровень: «'+x+'»',HS:['Обычный','Предупреждение о жаре','Опасная жара','Чрезвычайная жара'],CS:['Без предупреждений','Предупреждение о морозе','Сильный мороз'],
+ h:[[],['Сокращение работы на улице','Отдых в тени не менее 20 минут каждые 2 часа'],['С 14:00 до 17:00 работа на улице прекращается','Отдых в тени не менее 20 минут каждые 2 часа'],['Вся работа на улице прекращается, кроме срочной']],c:[[],['Работа на улице 03:00–09:00 изменена','Чаще отдыхайте в тёплом месте']],
+ restT:'Время отдыха сегодня',keep:'Обязательно соблюдайте',hk:['Пейте стакан воды каждые 15–20 минут, даже если не хочется','Используйте охлаждающие рукава и жилеты','Не работайте в одиночку, следите друг за другом'],ck:['Одевайтесь в несколько слоёв, носите шапку и тёплые перчатки','Чаще отдыхайте в тёплом месте','Пейте тёплую воду, не употребляйте алкоголь'],dk:'Носите маску KF80 или выше, плотно закрывая нос и рот',
+ sym:'При этих симптомах сразу прекратите работу и сообщите',hs:'Головокружение, головная боль, тошнота, судороги',cs:'Сильная дрожь, невнятная речь, сонливость, побелевшие онемевшие пальцы',u:'При помутнении сознания сразу звоните 119',sens:'Пожилым и людям с гипертонией или диабетом — не перенапрягайтесь 🙏',mgr:'Ответственный по охране здоровья'},
+en:{hh:'SITE HEAT ALERT',hc:'SITE COLD ALERT',hg:'SITE WEATHER NOTICE',today:"Today's weather",now:'Feels like now',pkH:'high',pkC:'low',exp:h=>'around '+h+':00 ',expE:' (forecast)',dust:'Fine dust',D:['Good','Moderate','Bad','Very bad'],lv:x=>"Today's level: '"+x+"'",HS:['Normal','Heat advisory','Heat warning','Severe heat warning'],CS:['No alert','Cold wave advisory','Cold wave warning'],
+ h:[[],['Work hours adjusted, less outdoor work','Rest at least 20 min in the shade every 2 hours'],['No outdoor work 14:00–17:00','Rest at least 20 min in the shade every 2 hours'],['All outdoor work stops except emergencies']],c:[[],['Outdoor work 03:00–09:00 adjusted','Take regular breaks in a warm place']],
+ restT:'Rest times today',keep:'Please remember',hk:['Drink a cup of water every 15–20 min, even if not thirsty','Wear cooling sleeves or a cooling vest',"Don't work alone — look out for each other"],ck:['Wear layers, a winter hat and warm gloves','Take regular breaks in a warm place','Drink warm water, no alcohol'],dk:'Wear a KF80 (or higher) mask that fits snugly over nose and mouth',
+ sym:'Stop work and report right away if you have',hs:'Dizziness, headache, nausea, muscle cramps',cs:'Strong shivering, slurred speech, drowsiness, white or numb fingers/toes',u:'If someone is confused or unconscious, call 119',sens:"Older workers and those with high blood pressure or diabetes — don't push yourself 🙏",mgr:'Health manager'}};
+const WD=['일','월','화','수','목','금','토'];
+function kakao(){const lg=$('lang').value,L=TR[lg]||TR.ko,h=LV,d=LV.d||{g:-1,al:'없음'},r=risk();const site=$('siteName').value.trim();
+const dt=$('day').value?new Date($('day').value+'T00:00'):new Date();const ds=lg==='ko'?(dt.getMonth()+1)+'월 '+dt.getDate()+'일('+WD[dt.getDay()]+')':$('day').value;
+const head=r.heat?L.hh:r.cold?L.hc:L.hg;const out=['📢 ['+ds+' '+head+']'+(site?' '+site:''),'','🌡 '+L.today];
+if(h.f!=null)out.push('· '+L.now+' '+h.f.toFixed(1)+'℃'+(h.fh!=null&&h.fmax!=null?', '+L.exp(h.fh)+(SUMMER?L.pkH:L.pkC)+' '+h.fmax.toFixed(1)+'℃'+L.expE:''));
+if(d.g>=0)out.push('· '+L.dust+': '+L.D[d.g]);
+const st=SUMMER?h.s:(h.s>0?1:0);
+if(st>0){out.push('','⚠ '+L.lv(SUMMER?L.HS[h.s]:L.CS[h.s]));(SUMMER?L.h[h.s]:L.c[1]).forEach(x=>out.push('· '+x))}
+if(SUMMER&&h.s>=1){const sl=restSlots();if(sl.length)out.push('','⏰ '+L.restT,sl.map(x=>hm(x[0])+'~'+hm(x[1])).join(' / '))}
+out.push('','💧 '+L.keep);(SUMMER?L.hk:L.ck).forEach(x=>out.push('· '+x));if(r.dust)out.push('· '+L.dk);
+out.push('','🚨 '+L.sym,'· '+(SUMMER?L.hs:L.cs),'· '+L.u,'',L.sens);
+const mn=$('mgrN').value.trim(),mt=$('mgrT').value.trim();if(mn||mt)out.push(L.mgr+' '+mn+(mt?' ('+mt+')':''));
+$('kakao').value=out.join('\n');$('kakao').rows=out.length+2}
+$('lang').addEventListener('change',kakao);
+$('mgrN').value=ls.get('wh_mgrN','');$('mgrT').value=ls.get('wh_mgrT','');
+$('mgrN').addEventListener('input',()=>{ls.set('wh_mgrN',$('mgrN').value);kakao()});$('mgrT').addEventListener('input',()=>{ls.set('wh_mgrT',$('mgrT').value);kakao()});
+$('copyK').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('kakao').value);$('kMsg').textContent='복사했어요. 카톡·밴드·문자에 붙여 넣으세요'}catch(e){$('kakao').select();$('kMsg').textContent='위 글이 선택됐어요. Ctrl+C로 복사해 주세요'}});
+
+/* ---------- 날씨 불러오기 ---------- */
+async function getWeather(loc){const w=await getJSON('https://api.open-meteo.com/v1/forecast?latitude='+loc.lat+'&longitude='+loc.lon+'&current=temperature_2m,relative_humidity_2m,wind_speed_10m&hourly=temperature_2m,relative_humidity_2m,wind_speed_10m&wind_speed_unit=ms&timezone=Asia%2FSeoul&forecast_days=1');
+let a=null;try{a=await getJSON('https://air-quality-api.open-meteo.com/v1/air-quality?latitude='+loc.lat+'&longitude='+loc.lon+'&current=pm10,pm2_5&timezone=Asia%2FSeoul')}catch(e){}
+return{T:w.current.temperature_2m,H:w.current.relative_humidity_2m,W:w.current.wind_speed_10m,time:w.current.time.slice(11,16),FC:w.hourly.time.map((t,i)=>({hour:+t.slice(11,13),t:w.hourly.temperature_2m[i],h:w.hourly.relative_humidity_2m[i],w:w.hourly.wind_speed_10m[i]})).filter(x=>x.hour>=6&&x.hour<=18),p10:a?Math.round(a.current.pm10):null,p25:a?Math.round(a.current.pm2_5):null}}
+$('fetchBtn').addEventListener('click',async()=>{const loc=LOCS.find(l=>l.id===CUR);if(!loc){$('wMsg').textContent='먼저 현장 위치를 정해 주세요';return}
+$('wMsg').textContent='날씨를 불러오는 중…';
+try{const w=await getWeather(loc);$('vT').value=w.T;$('vH').value=w.H;$('vW').value=w.W;['vT','vH','vW'].forEach(i=>tag(i,'a'));FC=w.FC;
+let msg=loc.name+' · '+w.time+' 기준 날씨를 불러왔어요.';
+if(w.p10!=null){$('v10').value=w.p10;$('v25').value=w.p25;tag('v10','a');tag('v25','a')}else msg+=' 미세먼지는 불러오지 못해 직접 넣어 주세요.';
+$('wMsg').textContent=msg+' 기상특보는 기상청에서 확인해 골라 주세요.';calc()}catch(e){$('wMsg').textContent=NET}});
+
+/* ---------- 2시간마다 자동 기록 ---------- */
+function dayRec(d){if(!LOGS[d])LOGS[d]={date:d,season:SUMMER?'s':'w',readings:[]};if(!LOGS[d].readings)LOGS[d].readings=[];return LOGS[d]}
+function drawReadings(){const r=(LOGS[$('day').value]||{}).readings||[];
+$('readings').innerHTML=r.length?r.map(x=>{const f=x.feel!=null?x.feel:'-';return'<span class="b '+(x.src==='자동'?'y':'g')+'" title="'+esc(x.src)+'">'+esc(x.t)+' · '+esc(x.T)+'℃ (체감 '+esc(f)+'℃)'+(x.p10!=null?' · PM10 '+esc(x.p10):'')+'</span>'}).join(''):'<span class="note" style="margin:0">아직 오늘 기록된 시간대가 없어요</span>'}
+async function recordNow(src){const loc=LOCS.find(l=>l.id===CUR);if(!loc){$('recMsg').textContent='먼저 현장 위치를 정해 주세요';return false}
+try{const w=await getWeather(loc);const d=today();const now=new Date();const t=String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0');
+const sum=[5,6,7,8,9].includes(now.getMonth()+1)||SUMMER;const feel=sum?heatFeel(w.T,w.H):coldFeel(w.T,w.W);
+dayRec(d).readings.push({t,T:w.T,H:w.H,W:w.W,feel:feel!=null?+feel.toFixed(1):null,p10:w.p10,p25:w.p25,src,loc:loc.name,at:now.toISOString()});ls.set('wh_logs',LOGS);ls.set('wh_lastRec',now.getTime());
+if($('day').value===d)drawReadings();$('recMsg').textContent=t+' 날씨를 기록했어요 ('+src+')';return true}catch(e){$('recMsg').textContent='날씨를 불러오지 못해 기록하지 못했어요. 인터넷 연결을 확인해 주세요 (GitHub Pages 주소에서 동작해요)';return false}}
+$('recNow').addEventListener('click',()=>recordNow('수동'));
+$('autoRec').checked=!!ls.get('wh_auto',false);
+$('autoRec').addEventListener('change',()=>{ls.set('wh_auto',$('autoRec').checked);$('recMsg').textContent=$('autoRec').checked?'자동 기록을 켰어요. 이 화면을 열어 두면 2시간마다 기록해요':'자동 기록을 껐어요';if($('autoRec').checked)autoTick()});
+async function autoTick(){if(!$('autoRec').checked)return;const h=new Date().getHours();if(h<6||h>19)return;const last=ls.get('wh_lastRec',0);const r=(LOGS[today()]||{}).readings||[];
+if(!r.length||Date.now()-last>=2*3600*1000-60000)await recordNow('자동')}
+setInterval(autoTick,5*60*1000);
+
+/* ---------- 기록 ---------- */
+let LOGS=ls.get('wh_logs',{});
+$('day').value=today();
+function loadDay(){const r0=LOGS[$('day').value];const r=r0&&r0.stage!=null?r0:null;ST={rules:{},sensCheck:{},sensChecked:null};FC=[];TG.forEach(i=>tag(i,(r&&r.tags&&r.tags[i])||''));
+if(r){setSeason(r.season==='s');$('vT').value=r.T??'';$('vH').value=r.H??'';$('vW').value=r.W??'';$('vAlert').value=r.alert||'없음';$('v10').value=r.p10??'';$('v25').value=r.p25??'';$('vDust').value=r.dustAl||'없음';$('memo').value=r.memo||'';ST.rules=r.rules||{};ST.sensCheck=r.sensCheck||{};ST.sensChecked=r.sensChecked??null;
+if(r.rest){$('rS').value=r.rest[0];$('rE').value=r.rest[1];$('rL1').value=r.rest[2];$('rL2').value=r.rest[3]}$('sMsg').textContent=$('day').value+' 기록을 불러왔어요'}
+else{['vT','vH','vW','v10','v25','memo'].forEach(i=>$(i).value='');$('vAlert').value='없음';$('vDust').value='없음';$('sMsg').textContent=''}
+drawRules();calc();drawReadings()}
+$('day').addEventListener('change',loadDay);
+$('saveDay').addEventListener('click',()=>{const k=SUMMER?'s':'w';const done=[0,1,2,3,4].filter(i=>ST.rules[k+i]).length;const SI=sensItems();
+const d=LV.d||{};const loc=LOCS.find(l=>l.id===CUR);
+LOGS[$('day').value]={date:$('day').value,site:$('siteName').value.trim(),loc:loc?loc.name:'',season:k,T:num($('vT').value),H:num($('vH').value),W:num($('vW').value),alert:$('vAlert').value,feel:LV.f!=null?+LV.f.toFixed(1):null,feelTop:LV.fmax!=null?+LV.fmax.toFixed(1):null,feelHour:LV.fh,stage:LV.name,acts:LV.acts,
+p10:num($('v10').value),p25:num($('v25').value),dustAl:$('vDust').value,dust:d.name,dustActs:d.acts,rules:{...ST.rules},ruleDone:done,ruleNames:RULES[k].filter((r,i)=>ST.rules[k+i]),sensTotal:CNT.total??null,sensChecked:ST.sensChecked??null,sensCheck:{...ST.sensCheck},sensDoneItems:SI.filter((x,i)=>ST.sensCheck[i]),sensMissItems:SI.filter((x,i)=>!ST.sensCheck[i]),
+tags:Object.fromEntries(TG.map(i=>[i,($('tg_'+i).className.match(/\b(a|m)$/)||[])[1]||''])),rest:[$('rS').value,$('rE').value,$('rL1').value,$('rL2').value],restSlots:SUMMER&&LV.s>=1?restSlots().map(x=>hm(x[0])+'~'+hm(x[1])):[],memo:$('memo').value.trim(),readings:(LOGS[$('day').value]||{}).readings||[],saved:new Date().toISOString()};
+ls.set('wh_logs',LOGS);$('sMsg').textContent=$('day').value+' 기록을 저장했어요 (③ 기록·월간 보고서 탭에서 볼 수 있어요)'});
+
+/* ---------- 응급조치 ---------- */
+const AID={
+'열사병':{s:'체온 40℃ 이상, 땀이 안 나고 피부가 뜨겁고 건조, 의식이 흐려짐',a:['즉시 119 신고','시원한 곳(그늘·에어컨)으로 옮기기','옷을 느슨하게 하고 몸에 시원한 물 뿌리고 부채질','얼음주머니를 목·겨드랑이·사타구니에 대기','의식이 없으면 물을 먹이지 않기']},
+'열탈진':{s:'땀을 많이 흘림, 어지러움, 두통, 메스꺼움, 피로',a:['시원한 곳에서 쉬게 하기','시원한 물이나 이온음료 조금씩 마시기','다리를 조금 높이고 눕히기','1시간 안에 나아지지 않으면 병원 이송']},
+'열경련':{s:'팔·다리·배 근육이 갑자기 경련, 통증',a:['작업을 멈추고 시원한 곳에서 쉬기','물이나 이온음료 마시기','경련 부위를 가볍게 마사지','1시간 넘게 지속되면 병원 이송']},
+'열실신':{s:'갑자기 어지럽고 잠깐 쓰러짐',a:['시원한 곳에 눕히고 다리를 높이기','의식이 돌아오면 물 마시기','의식이 돌아오지 않으면 즉시 119']},
+'저체온증':{s:'심한 떨림, 말이 어눌함, 졸림, 의식 저하 (중심체온 35℃ 이하)',a:['즉시 119 신고','따뜻한 곳으로 옮기기','젖은 옷 벗기고 마른 담요로 감싸기','의식이 있으면 따뜻한 음료(술·카페인 제외)','팔다리 문지르지 말고 몸통부터 따뜻하게']},
+'동상':{s:'피부가 하얗거나 회색, 감각 없음, 딱딱해짐',a:['따뜻한 곳으로 옮기기','37~39℃ 따뜻한 물에 20~40분 담그기','문지르거나 물집 터뜨리지 않기','다시 얼 수 있으면 녹이지 말고 병원 이송']},
+'동창':{s:'손발·귀가 붉게 붓고 가렵거나 화끈거림',a:['따뜻한 곳에서 서서히 따뜻하게','긁거나 문지르지 않기','증상이 심하면 병원 진료']}};
+$('aidBtns').innerHTML=Object.keys(AID).map(k=>'<button type="button" data-a="'+k+'">'+k+'</button>').join('');
+$('aidBtns').addEventListener('click',e=>{const k=e.target.dataset.a;if(!k)return;document.querySelectorAll('#aidBtns button').forEach(b=>b.classList.toggle('pri',b===e.target));const x=AID[k];
+$('aidBox').innerHTML='<div style="font-size:15px;margin-bottom:8px"><b>'+k+'</b> <span style="color:var(--sub)">· '+esc(x.s)+'</span></div><ol style="margin:0;padding-left:22px;font-size:17px;line-height:1.8">'+x.a.map((s,i)=>'<li'+(/119/.test(s)?' style="color:var(--red);font-weight:700"':'')+'>'+esc(s)+'</li>').join('')+'</ol>'});
+
+/* ---------- 보고서 ---------- */
+$('mon').value=today().slice(0,7);$('mon').addEventListener('change',renderReport);
+const monAll=()=>Object.values(LOGS).filter(r=>r.date.startsWith($('mon').value)).sort((a,b)=>a.date.localeCompare(b.date));
+const monLogs=()=>Object.values(LOGS).filter(r=>r.stage!=null&&r.date.startsWith($('mon').value)).sort((a,b)=>a.date.localeCompare(b.date));
+function renderReport(){const L=monLogs();const stageDays=L.filter(r=>r.stage&&!/일반|특보 없음/.test(r.stage)).length,dustDays=L.filter(r=>/나쁨/.test(r.dust||'')).length,sens=L.filter(r=>r.sensChecked!=null).length;
+$('sum').innerHTML='<span class="b g">기록 '+L.length+'일</span><span class="b y">특보·위험 단계 '+stageDays+'일</span><span class="b y">미세먼지 나쁨 이상 '+dustDays+'일</span><span class="b g">민감군 확인 기록 '+sens+'일</span>';
+$('rTb').innerHTML=L.length?L.map(r=>'<tr><td>'+esc(r.date)+'</td><td>'+(r.season==='s'?'여름':'겨울')+'</td><td>'+(r.feelTop??r.feel??'-')+'℃'+((r.readings||[]).length?' <span style="color:var(--sub);font-size:12px">(측정 '+r.readings.length+'회)</span>':'')+'</td><td>'+esc(r.alert!=='없음'?r.alert:r.stage)+'</td><td>'+esc(r.dust||'-')+'</td><td>'+(r.ruleDone||0)+'/5</td><td>'+(r.sensChecked!=null?(r.sensTotal??'-')+'명 중 '+r.sensChecked+'명':'-')+' <span style="color:var(--sub)">('+(r.sensDoneItems||[]).length+'/'+((r.sensDoneItems||[]).length+(r.sensMissItems||[]).length)+')</span></td><td>'+esc(r.memo)+'</td><td><button type="button" data-open="'+esc(r.date)+'">열기</button></td></tr>').join(''):'<tr><td colspan="9" style="text-align:center;color:var(--sub);padding:24px">이 달에 저장한 기록이 없어요</td></tr>'}
+$('rTb').addEventListener('click',e=>{const d=e.target.dataset.open;if(!d)return;$('day').value=d;loadDay();document.querySelector('nav button[data-tab=today]').click();window.scrollTo({top:0})});
+let DL=null;try{window.claude?.use?.('downloads').then(d=>DL=d).catch(()=>{})}catch(e){}
+async function saveFile(name,data,type,say){const blob=new Blob([data],{type});if(DL){try{await DL.save({filename:name,data:blob});say(name+' 파일을 내려받았어요')}catch(e){say('내려받기가 취소되었어요')}return}
+try{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();say(name+' 파일을 내려받았어요')}catch(e){say('이 화면에서는 내려받기가 안 돼요')}}
+const BD={style:'thin',color:{rgb:'B7C4B5'}};
+function book(sheets){const wb=XLSX.utils.book_new();sheets.forEach(sh=>{const rows=sh.rows;const ws=XLSX.utils.aoa_to_sheet(rows);
+const vw=x=>[...String(x??'')].reduce((t,c)=>t+(c.charCodeAt(0)>0x2e80?1.8:1),0);ws['!cols']=rows[0].map((_,c)=>({wch:Math.min(80,Math.max(6,Math.ceil(Math.max(...rows.map(r=>vw(r[c])))+2)))}));
+if(sh.merges)ws['!merges']=sh.merges;const rg=XLSX.utils.decode_range(ws['!ref']);
+for(let R=rg.s.r;R<=rg.e.r;R++)for(let C=rg.s.c;C<=rg.e.c;C++){const a=XLSX.utils.encode_cell({r:R,c:C});if(!ws[a])ws[a]={t:'s',v:''};
+ws[a].s={alignment:{vertical:'center',wrapText:false,horizontal:R===0||!(sh.left||[]).includes(C)?'center':undefined},border:{top:BD,bottom:BD,left:BD,right:BD},font:R===0?{name:'맑은 고딕',sz:10,bold:true,color:{rgb:'FFFFFF'}}:{name:'맑은 고딕',sz:10}};if(R===0)ws[a].s.fill={fgColor:{rgb:'1F5FBF'}}}
+XLSX.utils.book_append_sheet(wb,ws,sh.name)});return XLSX.write(wb,{bookType:'xlsx',type:'array'})}
+$('xlsBtn').addEventListener('click',()=>{const say=t=>$('rMsg').textContent=t;if(!window.XLSX){say('엑셀 기능을 불러오는 중이에요. 잠시 후 다시 눌러 주세요');return}const L=monLogs(),A=monAll();if(!A.length){say('이 달에 저장한 기록이 없어요');return}
+const r1=[['순번','날짜','계절','기온(℃)','습도(%)/풍속(m/s)','체감온도(℃)','최고·최저 체감(예상)','기상특보','단계','조치','PM10','PM2.5','미세먼지 등급','미세먼지 특보','미세먼지 조치','5대 수칙 이행','휴식 시간','메모']];
+L.forEach((r,i)=>r1.push([i+1,r.date,r.season==='s'?'여름':'겨울',r.T??'',r.season==='s'?(r.H??''):(r.W??''),r.feel??'',r.feelTop!=null?r.feelTop+(r.feelHour!=null?' ('+r.feelHour+'시)':''):'',r.alert,r.stage,(r.acts||[]).join(' / '),r.p10??'',r.p25??'',r.dust||'',r.dustAl,(r.dustActs||[]).join(' / '),(r.ruleDone||0)+'/5',(r.restSlots||[]).join(', '),r.memo||'']));
+const r2=[['순번','날짜','수칙','이행']];let n=1;L.forEach(r=>{const k=r.season;RULES[k].forEach((x,i)=>r2.push([n++,r.date,x,(r.rules||{})[k+i]?'O':'X']))});
+const r3=[['순번','날짜','민감군 인원','확인 인원','이행한 확인 항목','미이행 항목']];n=1;L.forEach(r=>{if(r.sensChecked==null&&!(r.sensDoneItems||[]).length)return;r3.push([n++,r.date,r.sensTotal??'',r.sensChecked??'',(r.sensDoneItems||[]).join(' / '),(r.sensMissItems||[]).join(' / ')])});
+const r4=[['순번','날짜','시각','기온(℃)','습도(%)','풍속(m/s)','체감온도(℃)','PM10','PM2.5','구분','위치']];n=1;A.forEach(r=>(r.readings||[]).forEach(x=>r4.push([n++,r.date,x.t,x.T??'',x.H??'',x.W??'',x.feel??'',x.p10??'',x.p25??'',x.src,x.loc||''])));
+const sh=[];if(r1.length>1)sh.push({name:'일일 기록',rows:r1,left:[9,14,17]});if(r2.length>1)sh.push({name:'5대 수칙 점검',rows:r2,left:[2]});if(r4.length>1)sh.push({name:'시간대별 날씨 기록',rows:r4,left:[10]});if(r3.length>1)sh.push({name:'민감군 확인',rows:r3,left:[4,5]});
+const site=$('siteName').value.trim().replace(/[^\p{L}\p{N} _.-]/gu,'');
+saveFile((site?site+'_':'')+'WEATHERGUARD_월간보고서_'+$('mon').value+'.xlsx',book(sh),'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',say)});
+$('bkSave').addEventListener('click',()=>saveFile('WEATHERGUARD_백업_'+today()+'.json',JSON.stringify({app:'weather-health',v:1,site:$('siteName').value,locs:LOCS,counts:CNT,mgr:[$('mgrN').value,$('mgrT').value],logs:LOGS}),'application/json',t=>$('bkMsg').textContent=t));
+$('bkLoad').addEventListener('click',()=>$('bkFile').click());
+$('bkFile').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const d=JSON.parse(await f.text());if(d.app!=='weather-health')throw 0;
+LOCS=Array.isArray(d.locs)?d.locs.filter(l=>l&&typeof l.lat==='number'&&typeof l.lon==='number').map(l=>({id:String(l.id),name:String(l.name),lat:l.lat,lon:l.lon})):[];CUR=LOCS[0]?.id||null;
+if(d.counts&&typeof d.counts==='object')CNT={total:num(d.counts.total)};if(Array.isArray(d.mgr)){$('mgrN').value=String(d.mgr[0]||'');$('mgrT').value=String(d.mgr[1]||'');ls.set('wh_mgrN',$('mgrN').value);ls.set('wh_mgrT',$('mgrT').value)}
+LOGS=d.logs&&typeof d.logs==='object'?d.logs:{};if(d.site){$('siteName').value=String(d.site);ls.set('wh_site',$('siteName').value)}
+ls.set('wh_locs',LOCS);ls.set('wh_loc',CUR);ls.set('wh_counts',CNT);ls.set('wh_logs',LOGS);drawLocs();loadDay();renderReport();$('bkMsg').textContent='백업 파일을 되살렸어요'}catch(x){$('bkMsg').textContent='이 프로그램의 백업 파일이 아니에요'}});
+
+let inited=false;
+function init(){if(inited)return;inited=true;drawLocs();setSeason(SUMMER);loadDay();autoTick()}
+try{if(sessionStorage.getItem('wh_ok')==='1')unlock()}catch(e){}
+}
+</script>
+</body>
+</html>
