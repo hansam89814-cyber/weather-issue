@@ -19,6 +19,8 @@ textarea{padding:10px;min-height:120px;resize:vertical}
 :focus-visible{outline:3px solid #1f6feb;outline-offset:2px}
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+input[type=date],input[type=month],input[type=time]{-webkit-appearance:none;appearance:none;display:block;max-width:100%;min-width:0;text-align:left}input::-webkit-date-and-time-value{text-align:left}
+@media (max-width:600px){nav{gap:0;padding:0 8px}nav button{padding:10px 2px;font-size:13.5px;flex:1 1 auto;letter-spacing:-.3px}nav .lg{display:none}}
 </style>
 </head>
 <body>
@@ -84,7 +86,7 @@ th{font-size:12px;color:var(--sub);font-weight:500}
 <nav aria-label="메뉴">
 <button type="button" data-tab="today" class="on">① 오늘 날씨·조치</button>
 <button type="button" data-tab="aid">② 증상·응급조치</button>
-<button type="button" data-tab="report">③ 기록·월간 보고서</button>
+<button type="button" data-tab="report">③ 기록·<span class="lg">월간 </span>보고서</button>
 </nav>
 <main>
 
